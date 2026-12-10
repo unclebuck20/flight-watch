@@ -9,8 +9,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
-  issues: write
+  contents: read
 
 jobs:
   add:
@@ -20,6 +19,10 @@ jobs:
       contains(github.event.issue.body, '### Depart date') &&
       contains(fromJSON('["OWNER","COLLABORATOR","MEMBER"]'), github.event.issue.author_association)
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write   # commits the new trip
+      issues: write     # closes or comments on the issue
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -37,22 +40,27 @@ jobs:
           TWILIO_FROM: ${{ secrets.TWILIO_FROM }}
           ALERT_TO: ${{ secrets.ALERT_TO }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-        run: python scripts/check.py --only "${{ steps.add.outputs.id }}" --grid
+          TRIP_ID: ${{ steps.add.outputs.id }}
+        run: python scripts/check.py --only "$TRIP_ID" --grid
       - name: Commit
+        env:
+          TRIP_ID: ${{ steps.add.outputs.id }}
         run: |
           git config user.name "flight-watch-bot"
           git config user.email "flight-watch-bot@users.noreply.github.com"
           git add data docs
-          git diff --cached --quiet || (git commit -m "Add trip ${{ steps.add.outputs.id }}" && git push)
+          git diff --cached --quiet || (git commit -m "Add trip $TRIP_ID" && git push)
       - name: Close issue
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
           OK: ${{ steps.add.outputs.id }}
           ERR: ${{ steps.add.outputs.error }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          REPO: ${{ github.repository }}
         run: |
           if [ -n "$OK" ]; then
-            gh issue close ${{ github.event.issue.number }} -R ${{ github.repository }} -c "Watching it now ($OK). Check the page in a minute."
+            gh issue close "$ISSUE_NUMBER" -R "$REPO" -c "Watching it now ($OK). Check the page in a minute."
           else
-            gh issue comment ${{ github.event.issue.number }} -R ${{ github.repository }} -b "Couldn't add this trip: ${ERR:-see the workflow run}. Fix the issue text or open a new one."
+            gh issue comment "$ISSUE_NUMBER" -R "$REPO" -b "Couldn't add this trip: ${ERR:-see the workflow run}. Fix the issue text or open a new one."
           fi

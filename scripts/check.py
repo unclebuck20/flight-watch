@@ -47,6 +47,19 @@ def load(path, default):
     return json.loads(path.read_text()) if path.exists() else default
 
 
+# SerpApi's search_metadata holds links to archived copies of the search (with a private token in each).
+# Keep the Google Flights link, drop the archive links from what gets committed.
+_ARCHIVE_KEYS = ("json_endpoint", "markdown_endpoint", "raw_html_file", "prettify_html_file")
+
+
+def for_commit(res):
+    out = dict(res)
+    meta = out.get("search_metadata")
+    if isinstance(meta, dict):
+        out["search_metadata"] = {k: v for k, v in meta.items() if k not in _ARCHIVE_KEYS}
+    return out
+
+
 def save(path, obj):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(obj, indent=1, sort_keys=True) + "\n")
@@ -246,7 +259,7 @@ def main():
             failures += 1
             error(f"{trip['name']}: search failed ({e}). Keeping yesterday's data.")
             continue
-        save(RAW / f"{tid}.json", res)
+        save(RAW / f"{tid}.json", for_commit(res))
         p = parse(res)
         if p["n_options"] == 0:
             warn(f"{trip['name']}: no flights matched (nonstop filter?).")

@@ -15,11 +15,14 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   check:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write   # commits the new price data
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -32,7 +35,9 @@ jobs:
           TWILIO_FROM: ${{ secrets.TWILIO_FROM }}
           ALERT_TO: ${{ secrets.ALERT_TO }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-        run: python scripts/check.py ${{ inputs.grid && '--grid' || '' }}
+          GRID: ${{ inputs.grid }}
+        run: |
+          if [ "$GRID" = "true" ]; then python scripts/check.py --grid; else python scripts/check.py; fi
       - name: Commit if changed
         run: |
           git config user.name "flight-watch-bot"

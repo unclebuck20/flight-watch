@@ -100,6 +100,8 @@ const $ = (s, el = document) => el.querySelector(s);
 const money = v => v == null ? "—" : "$" + Math.round(v).toLocaleString();
 const fmtDate = s => s ? new Date(s + "T12:00:00").toLocaleDateString(undefined, {weekday: "short", month: "short", day: "numeric"}) : "";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+// Only http(s) links are allowed from data files; anything else becomes a dead link.
+const safeUrl = u => /^https?:\/\//i.test(String(u ?? "")) ? String(u) : "#";
 const repo = location.hostname.endsWith("github.io")
   ? `https://github.com/${location.hostname.split(".")[0]}/${location.pathname.split("/")[1]}`
   : "https://github.com/unclebuck20/flight-watch";
@@ -163,7 +165,7 @@ function card(t, i) {
     ${optionsTable(t)}
     ${historyTable(t)}
     <div class="actions">
-      ${t.url ? `<a class="btn primary" href="${esc(t.url)}" target="_blank" rel="noopener">Open in Google Flights</a>` : ""}
+      ${t.url ? `<a class="btn primary" href="${esc(safeUrl(t.url))}" target="_blank" rel="noopener">Open in Google Flights</a>` : ""}
       ${t.companion ? `<a class="btn" href="https://www.alaskaair.com/" target="_blank" rel="noopener">Book on Alaska</a>` : ""}
     </div>
   </section>`;
