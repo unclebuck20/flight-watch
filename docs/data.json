@@ -1,9 +1,9 @@
 {
  "meta": {
-  "built": "2027-01-01T21:22+00:00",
+  "built": "2027-01-02T19:30+00:00",
   "companion_cost": 122,
   "searches_left": 250,
-  "today": "2027-01-01"
+  "today": "2027-01-02"
  },
  "trips": [
   {
@@ -15,8 +15,8 @@
    "companion": true,
    "cost_note": "Alaska $778 + $122 companion",
    "cost_two": 900,
-   "days_to_deadline": -83,
-   "days_to_depart": -37,
+   "days_to_deadline": -84,
+   "days_to_depart": -38,
    "depart": "2026-11-25",
    "from": "SEA",
    "google_history": [
